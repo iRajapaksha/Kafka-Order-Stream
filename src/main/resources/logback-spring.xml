@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true">
+
+<!-- Default console appender -->
+<appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+<encoder>
+<pattern>%d{yyyy-MM-dd HH:mm:ss} %-5level %logger{36} - %msg%n</pattern>
+</encoder>
+</appender>
+
+<!-- Appender for failed orders -->
+<appender name="FAILED_ORDERS_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+<file>logs/failed-orders.log</file>
+
+<!-- Automatically rotate logs -->
+<rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+<!-- File naming pattern -->
+<fileNamePattern>logs/failed-orders.%d{yyyy-MM-dd}.log</fileNamePattern>
+<maxHistory>7</maxHistory>
+</rollingPolicy>
+
+<encoder>
+<pattern>%d{yyyy-MM-dd HH:mm:ss} %-5level %logger{36} - %msg%n</pattern>
+</encoder>
+</appender>
+
+<!-- Logger to write only DLQ errors to failed-orders.log -->
+<logger name="FAILED_ORDER_LOGGER" level="INFO" additivity="false">
+<appender-ref ref="FAILED_ORDERS_FILE" />
+</logger>
+
+<!-- Root logger -->
+<root level="INFO">
+<appender-ref ref="CONSOLE" />
+</root>
+
+</configuration>

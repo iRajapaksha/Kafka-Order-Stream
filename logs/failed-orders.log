@@ -1,0 +1,2 @@
+2025-11-21 21:37:58 INFO  FAILED_ORDER_LOGGER - DLQ Order Received | Product: Item17 | Price: -1700.0 | OrderId: 1002
+2025-11-21 21:38:09 INFO  FAILED_ORDER_LOGGER - DLQ Order Received | Product: Item17 | Price: -1900.0 | OrderId: 1002

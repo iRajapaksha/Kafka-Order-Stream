@@ -5,6 +5,7 @@ import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.DoubleDeserializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +17,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.util.backoff.ExponentialBackOff;
+import org.springframework.util.backoff.FixedBackOff;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -23,23 +25,6 @@ import java.util.Map;
 @Configuration
 public class KafkaConsumerConfig {
 
-//    @Bean
-//    public DefaultErrorHandler errorHandler(KafkaTemplate<String, Object> kafkaTemplate) {
-//        // Custom Exponential Backoff Strategy
-//        ExponentialBackOff backOff = new ExponentialBackOff();
-//        backOff.setInitialInterval(1000); // 1 second
-//        backOff.setMultiplier(2.0); // Double the interval on each retry
-//        backOff.setMaxInterval(10000); // Maximum interval of 10 seconds
-//
-//        // Dead Letter Publishing Recoverer for handling failed messages
-//        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaTemplate,
-//                (record, exception) -> {
-//                    // Send to DLQ topic
-//                    return new org.apache.kafka.common.TopicPartition("order-topic-dlt", record.partition());
-//                });
-//
-//        return new DefaultErrorHandler(recoverer, backOff);
-//    }
     @Bean
     public ConsumerFactory<String, Order> orderConsumerFactory() {
         Map<String, Object> props = new HashMap<>();
@@ -77,5 +62,17 @@ public class KafkaConsumerConfig {
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(aggregatedConsumerFactory());
         return factory;
+    }
+
+    @Bean
+    public DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<Object, Object> template) {
+
+        // Send permanently failed message to "order-DLT"
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                template,
+                (record, ex) -> new TopicPartition("order-DLT", record.partition())
+        );
+
+        return new DefaultErrorHandler(recoverer, new FixedBackOff(0L, 0));
     }
 }
